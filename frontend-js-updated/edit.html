@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Workflow</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 min-h-screen">
+  <nav class="bg-white shadow mb-6">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+      <h1 class="text-xl font-bold">Automation Demo</h1>
+      <div>
+        <a href="index.html" class="mr-4 text-blue-600">Workflows</a>
+        <a href="create.html" class="text-blue-600">New Workflow</a>
+      </div>
+    </div>
+  </nav>
+  <main class="max-w-3xl mx-auto px-4">
+    <h2 class="text-2xl font-bold mb-4">Edit Workflow</h2>
+    <div id="loading" class="mb-4">Loading...</div>
+    <div id="error" class="mb-4 text-red-600"></div>
+    <div id="form" style="display:none;">
+      <div class="mb-4">
+        <label class="block font-semibold mb-1">Name</label>
+        <input id="name" type="text" class="w-full border p-2 rounded" />
+      </div>
+      <div class="mb-4">
+        <label class="block font-semibold mb-1">Steps (JSON)</label>
+        <textarea id="steps" rows="10" class="w-full border p-2 font-mono rounded"></textarea>
+      </div>
+      <button id="saveBtn" class="bg-blue-600 text-white px-4 py-2 rounded">Save</button>
+      <span id="status" class="ml-4 text-sm"></span>
+    </div>
+  </main>
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const id = urlParams.get('id');
+    const loadingEl = document.getElementById('loading');
+    const errorEl = document.getElementById('error');
+    const formEl = document.getElementById('form');
+    const nameEl = document.getElementById('name');
+    const stepsEl = document.getElementById('steps');
+    const statusEl = document.getElementById('status');
+    const API_BASE = 'http://localhost:8080';
+    if (!id) {
+      loadingEl.style.display = 'none';
+      errorEl.textContent = 'Missing workflow id';
+    } else {
+      fetch(`${API_BASE}/api/workflows/${id}`).then(res => res.json()).then(data => {
+        loadingEl.style.display = 'none';
+        nameEl.value = data.name;
+        stepsEl.value = JSON.stringify(data.steps, null, 2);
+        formEl.style.display = 'block';
+      }).catch(() => {
+        loadingEl.style.display = 'none';
+        errorEl.textContent = 'Failed to load workflow';
+      });
+    }
+    document.getElementById('saveBtn').addEventListener('click', async () => {
+      statusEl.textContent = '';
+      const name = nameEl.value.trim();
+      let steps;
+      try {
+        steps = JSON.parse(stepsEl.value);
+      } catch (e) {
+        statusEl.textContent = 'Steps JSON is invalid';
+        statusEl.className = 'text-red-600';
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/workflows/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, steps })
+        });
+        if (!res.ok) throw new Error('Server error');
+        statusEl.textContent = 'Saved successfully';
+        statusEl.className = 'text-green-600';
+        setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+      } catch (err) {
+        statusEl.textContent = 'Failed to save workflow';
+        statusEl.className = 'text-red-600';
+      }
+    });
+  </script>
+</body>
+</html>
